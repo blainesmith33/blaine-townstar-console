@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+project_root=$(CDPATH= cd -- "$script_dir/.." && pwd)
+runtime="$project_root/.tooling/node-v24.18.0-linux-x64"
+node_bin="$runtime/bin/node"
+npm_cli="$runtime/lib/node_modules/npm/bin/npm-cli.js"
+
+if [ ! -x "$node_bin" ] || [ ! -f "$npm_cli" ]; then
+  printf 'Townstar Console local npm runtime is missing under: %s\n' "$runtime" >&2
+  exit 1
+fi
+
+export PATH="$runtime/bin:$PATH"
+cd "$project_root"
+exec "$node_bin" "$npm_cli" "$@"

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.tooling/
+.vite/
+*.local
+*.log
+.DS_Store
+
+# Local/private town data must never be committed.
+private/
+data/private/
+data/imports/
+data/exports/
+screenshots/private/
+towns/private/
+scenarios/private/
