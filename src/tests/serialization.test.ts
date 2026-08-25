@@ -102,7 +102,7 @@ describe('town JSON serialization', () => {
   });
 
   it('rejects unsupported schema versions', () => {
-    const town = { ...validTown(), schemaVersion: 2 };
+    const town = { ...validTown(), schemaVersion: 1 };
     const result = deserializeTown(JSON.stringify(town));
     expect(result.success).toBe(false);
     if (!result.success) expect(result.error).toContain(

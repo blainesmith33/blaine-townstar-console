@@ -67,5 +67,43 @@ export const applyAction = (
             : building,
         ),
       };
+    case 'set-natural-feature':
+      return {
+        ...town,
+        ...common,
+        naturalFeatures: [
+          ...town.naturalFeatures.filter(
+            (feature) =>
+              feature.coordinate.x !== action.coordinate.x ||
+              feature.coordinate.y !== action.coordinate.y,
+          ),
+          {
+            id: action.featureId,
+            type: action.featureType,
+            coordinate: action.coordinate,
+          },
+        ],
+      };
+    case 'remove-natural-feature':
+      return {
+        ...town,
+        ...common,
+        naturalFeatures: town.naturalFeatures.filter(
+          (feature) => feature.id !== action.featureId,
+        ),
+      };
+    case 'set-capture-metadata':
+      return { ...town, ...common, metadata: action.metadata };
+    case 'set-orientation':
+      return {
+        ...town,
+        ...common,
+        coordinateSettings: {
+          ...town.coordinateSettings,
+          northDirection: action.northDirection,
+        },
+      };
+    case 'set-display-settings':
+      return { ...town, ...common, displaySettings: action.settings };
   }
 };
