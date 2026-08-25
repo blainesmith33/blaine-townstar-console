@@ -1,6 +1,19 @@
-import type { ResetTownAction, TownAction } from './actions';
+import type {
+  MoveBuildingAction,
+  PlaceBuildingAction,
+  RemoveBuildingAction,
+  RemoveNaturalFeatureAction,
+  SetNaturalFeatureAction,
+  SetTerrainAction,
+} from './actions';
 
-export type ScenarioAction = Exclude<TownAction, ResetTownAction>;
+export type ScenarioAction =
+  | SetTerrainAction
+  | PlaceBuildingAction
+  | RemoveBuildingAction
+  | MoveBuildingAction
+  | SetNaturalFeatureAction
+  | RemoveNaturalFeatureAction;
 
 export const SCENARIO_STATUSES = [
   'authoritative',

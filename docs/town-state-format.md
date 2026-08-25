@@ -2,32 +2,66 @@
 
 ## Versioning
 
-Exports are JSON documents with `schemaVersion: 1`. Imports with an unsupported or missing version are rejected. Future format changes must use a new version and an explicit migration.
+Current exports are JSON documents with `schemaVersion: 2`. Version 2 is an incompatible extension of the initial scaffold format because it adds authoritative capture metadata, natural features, orientation/display settings, and expected building inventory. Imports with version 1, an unknown version, or no version are rejected; there is no silent migration.
 
-## Coordinate system
+The localStorage key is `blaine-townstar-console:town-state:v2`, so an old version-1 save cannot be mistaken for a version-2 capture.
 
-Coordinates are zero-based integer pairs. `x` increases from left to right and `y` increases from top to bottom. Both values must be within the map's declared width and height. The map size is configurable and is not assumed to match a particular game map.
+## Coordinate convention
 
-## Tile identifiers
+Coordinates are zero-based integer pairs with a fixed top-left origin. `x` increases from left to right and `y` increases from top to bottom. Both values must remain within the declared width and height. The SVG shows row/column labels and a visible `origin 0,0` marker.
 
-Each coordinate has exactly one stable ID in the form `tile-x-y`. For example, coordinate `{ "x": 12, "y": 7 }` must have ID `tile-12-7`. Random IDs are never used for tiles.
+This coordinate convention describes the editor grid only. Geographic north is stored separately as `unassigned`, `top`, `right`, `bottom`, or `left`. The default is `unassigned`; the apparent top of a screenshot is never assumed to be north.
 
-## Terrain values
+The standard Townstar capture declares `width: 16`, `height: 16`, and exactly 256 tiles covering x 0–15 and y 0–15. Explicit custom dimensions remain schema-valid. Legacy 12×12 scaffold and 18×18 miscounted towns are preserved until the user exports them, acknowledges their exact dimension signature as custom interface state, or confirms the standard reset. Other custom dimensions use the same acknowledgment workflow. That acknowledgment is not part of this JSON format.
 
-Version 1 accepts only `empty`, `grass`, `dirt`, `water`, and `blocked`. These values are neutral editor categories. They do not imply production, hydration, traversal, or other game behavior.
+## Stable identifiers
 
-## Building records
+- Tile IDs use `tile-x-y`.
+- Natural-feature IDs use `feature-x-y`.
+- Placed buildings use stable record IDs generated at placement. Moving a building changes its coordinate without changing the record ID.
 
-A placed building contains a stable building record ID, a definition ID, and an in-bounds coordinate. Definition IDs refer to a future locally maintained catalog. The current scaffold includes no verified definitions or Townstar values.
+Duplicate IDs, mismatched coordinate-derived IDs, or duplicate coordinates where prohibited are rejected.
 
-## Town document
+## Ground and natural features
 
-A town includes the schema version, town ID and name, map dimensions and tiles, placed buildings, current scenario ID, scenario records, revision, and created/updated ISO timestamps.
+Neutral ground values remain `empty`, `grass`, `dirt`, `water`, and `blocked`.
+
+Natural-feature annotations are stored separately and accept only:
+
+- `tree`
+- `rock`
+- `pond`
+- `mountain-cliff`
+- `shoreline-map-edge`
+- `empty-ground`
+- `road`
+
+They are spatial annotations with no gameplay effects. One natural-feature annotation may exist per coordinate. A natural feature and building may coexist in the data because evidence review, rather than inferred mechanics, decides what the screenshot represents.
+
+## Building records and catalog references
+
+A placed building contains a stable record ID, a catalog `definitionId`, and one in-bounds coordinate. Version 2 accepts only the eight local visual catalog IDs documented in `docs/building-catalog.md`. Two buildings cannot occupy the same coordinate. All footprints are provisional 1×1 for this capture phase.
+
+Catalog definitions remain source-controlled application data. Town JSON preserves and validates references by stable ID; it does not duplicate catalog descriptions or add mechanics.
+
+## Current-town metadata
+
+`metadata` contains required non-negative `cash`, nullable non-negative integer counts for `fuel`, `wood`, and `wheat`, and free-text `otherInventoryNotes`. A null optional count means unknown or not entered; the application does not infer it.
+
+## Capture settings and inventory
+
+`coordinateSettings` preserves the fixed coordinate convention and configurable north direction. `displaySettings` preserves coordinate-overlay, building-label, and natural-feature-label toggles.
+
+`expectedBuildingInventory` contains exactly one non-negative integer quantity for every catalog definition. Version 2 initializes the known observed quantities: one of each catalog definition except two Wheat Fields.
 
 ## Validation rules
 
-An import is rejected when it contains malformed JSON, an unsupported schema version, non-positive or non-integer dimensions, coordinates outside bounds, duplicate tile IDs, duplicate coordinates, unknown terrain values, mismatched tile IDs, missing tiles, duplicate building IDs, invalid building coordinates, duplicate scenario IDs, or an invalid current scenario reference.
+Import rejects malformed JSON, unsupported schema versions, unexpected top-level keys, invalid dimensions, missing/duplicate/mismatched tiles, out-of-bounds coordinates, unknown terrain or feature types, invalid feature IDs, unknown building IDs, duplicate placed-building IDs, overlapping buildings, invalid orientation, invalid metadata counts, invalid expected inventory, duplicate scenarios, and invalid current-scenario references.
 
-## Import and export
+Validation failure preserves the active town.
 
-Export creates a user-controlled JSON download. Import reads a file selected by the user, parses it, validates the full document, and replaces state only after validation succeeds. A rejected import displays its validation errors and preserves the active town.
+A confirmed standard reset creates a clean 16×16 grass board, clears captured buildings and natural-feature annotations, and preserves descriptive metadata, expected inventory, coordinate orientation, and display toggles. It is stored as one complete reset action in local undo history; no partial dimension migration is attempted.
+
+## Export boundary
+
+Export includes only the version-2 `TownState`. Reference-image files, browser `File` objects, image bytes, and object URLs live only in the mounted React component and are never serialized.

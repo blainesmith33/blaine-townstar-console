@@ -1,6 +1,6 @@
 # Townstar Console
 
-Townstar Console is a private, local-only planning workspace for reconstructing a town as an interactive map and, in later phases, exploring build orders and hypothetical scenarios without changing the authoritative current-town state.
+Townstar Console is a private, local-only workspace for manually reconstructing the current town as an authoritative interactive map. This phase records what is visible and user-entered; it does not calculate strategy or game mechanics.
 
 The authoritative project home is:
 
@@ -65,28 +65,59 @@ Town data, saves, screenshots, rules, calculations, scenarios, history, and reco
 
 ## Current capabilities
 
-- Configurable rectangular maps made of square SVG tiles.
+- A primary SVG **Isometric View** with diamond terrain, original geometric 2.5D buildings/features, deterministic depth ordering, placement previews, pan/zoom, and four camera rotations.
+- A fully functional **Technical Grid View** for exact square-grid coordinate work; both views edit the same authoritative town state.
+- A centralized standard Townstar board of **16×16** authoritative coordinates: 256 tiles spanning x 0–15 and y 0–15.
+- An eight-step **Capture My Town** guide for references, dimensions, orientation, metadata, buildings, annotations, review, and saving.
+- A non-blocking first-use welcome card, resumable guide progress, compact help, and direct links back to capture tools.
+- Configurable custom map dimensions for exceptional or future captures.
 - Stable coordinate-derived tile identifiers.
-- Five neutral terrain editor categories.
-- Tile selection, inspection, terrain painting, wheel zoom, and panning.
+- Current Town Capture mode with cash, optional inventory counts, and descriptive notes.
+- Eight visual-only building definitions with provisional 1×1 footprints.
+- Building placement, selection, movement, removal, collision rejection, and inventory reconciliation.
+- Seven natural-feature annotation types stored separately from buildings.
+- Five neutral ground editor categories.
+- Coordinate overlays, row/column labels, origin marker, configurable north direction, label toggles, wheel zoom, and panning.
+- Session-only local reference screenshots with switching, zooming, hiding, removal, and object-URL cleanup.
+- Sticky active-tool guidance and expected-versus-placed inventory totals for the 1280×800 Steam Deck desktop workspace.
 - Undo and redo based on immutable town snapshots.
-- Versioned localStorage save/load and validated JSON import/export.
+- Schema-version-2 localStorage save/load and strict validated JSON import/export.
 - Domain contracts for buildings, actions, scenarios, and effect calculations.
-- Placeholder scenario and building interfaces.
+- Disabled scenario placeholders that remain separate from authoritative capture.
+
+See [Current Town Capture](docs/current-town-capture.md), the [guided capture walkthrough](docs/guided-capture-workflow.md), and the [visual building catalog](docs/building-catalog.md).
+
+See also [Isometric View](docs/isometric-view.md) and [Rendering Architecture](docs/rendering-architecture.md).
+
+## Map views
+
+Isometric View is the default workspace. Technical Grid remains available from the prominent toolbar switch and uses the same `TownState`, selection, placement tools, validation, inspector, and history. Switching views never creates an action or changes a coordinate.
+
+Fresh and standard-reset captures use the 16×16 Townstar board. Isometric View automatically fits the complete diamond, raised generic objects, labels, and placement overlays. Technical Grid renders all 16 rows and 16 columns. Detected 12×12 scaffold and 18×18 miscounted captures are never changed silently: the console offers export, explicit custom-map acknowledgment, or a confirmed reset to the 256-tile standard board. Other custom dimensions remain valid after dimension-specific acknowledgment. Standard reset clears captured layout records while preserving descriptive metadata and expected inventory, and it remains undoable through snapshot history.
+
+Isometric camera rotation is visual-only and supports 0°, 90°, 180°, and 270°. The preferred view and camera rotation are stored separately under `blaine-townstar-console:interface:v1`; they are absent from authoritative saves and exports.
+
+All graphics are original SVG geometry created for this console. The repository contains no copied, extracted, traced, downloaded, or embedded Townstar artwork.
+
+## Guided capture and persistence
+
+The first visit offers **Capture My Town** without blocking the editor. Guide progress is UI state stored separately under `blaine-townstar-console:capture-guide:v1`; it never enters town JSON or undo/redo history. Restarting or dismissing the guide does not reset or edit the authoritative town.
+
+Reference screenshots remain session-only even when the guide is used. Manual user review and placement are still required; there is no screenshot recognition or computer vision.
 
 ## Current limitations
 
-- No verified Townstar mechanics, costs, timings, dependencies, coverage, or production values are included.
-- Building UI is intentionally disabled even though deterministic building action contracts exist.
+- No verified Townstar mechanics, costs, timings, dependencies, coverage, production values, hydration, pollution, shade, worker behavior, or operating costs are included.
+- Building definitions identify visual records only; their 1×1 footprints are provisional.
 - Scenario creation and comparison are placeholders.
 - Effects functions return typed `not-implemented` results.
-- No screenshot ingestion, planning, optimization, or recommendation engine exists yet.
+- Reference screenshots are shown manually; there is no computer vision or automatic recognition.
+- No authoritative current-town layout has been entered yet.
+- No planning, optimization, or recommendation engine is active.
 
 ## Planned phases
 
-1. Add user-supplied, provenance-tracked rule data and verified building definitions.
-2. Add authoritative town capture and richer local file management.
-3. Implement isolated scenario snapshots and step-through scenario actions.
-4. Implement verified spatial and economic effect calculations.
-5. Add comparison tools and a planning engine that generates explainable build-order alternatives.
-6. Add exact, user-reviewable ordered instructions while preserving the authoritative town.
+1. Manually capture and review the authoritative current-town layout.
+2. Add provenance-tracked definitions only when evidence is supplied and reviewed.
+3. Implement isolated scenario snapshots and step-through scenario actions in a later phase.
+4. Implement effects only from verified, provenance-tracked mechanics.

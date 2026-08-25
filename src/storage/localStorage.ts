@@ -1,7 +1,7 @@
 import type { TownState } from '../domain/townState';
 import { deserializeTown, serializeTown, type TownParseResult } from './townFile';
 
-export const TOWN_STORAGE_KEY = 'blaine-townstar-console:town-state:v1';
+export const TOWN_STORAGE_KEY = 'blaine-townstar-console:town-state:v2';
 
 export interface StorageLike {
   getItem(key: string): string | null;

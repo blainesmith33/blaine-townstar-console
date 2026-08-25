@@ -1,8 +1,20 @@
 import { z } from 'zod';
-import { tileIdFor, coordinateKey } from '../domain/coordinates';
+import {
+  BUILDING_DEFINITION_IDS,
+  INITIAL_EXPECTED_BUILDING_INVENTORY,
+} from '../domain/buildings';
+import { coordinateKey, tileIdFor } from '../domain/coordinates';
+import {
+  NATURAL_FEATURE_TYPES,
+  naturalFeatureIdFor,
+} from '../domain/naturalFeatures';
 import { SCENARIO_STATUSES } from '../domain/scenarios';
 import { TERRAIN_TYPES } from '../domain/terrain';
-import { TOWN_SCHEMA_VERSION, type TownState } from '../domain/townState';
+import {
+  NORTH_DIRECTIONS,
+  TOWN_SCHEMA_VERSION,
+  type TownState,
+} from '../domain/townState';
 
 export const CoordinateSchema = z.object({
   x: z.number().int().nonnegative(),
@@ -31,17 +43,44 @@ const identifierSchema = z
     'Identifier contains unsupported characters.',
   );
 
-export const BuildingDefinitionSchema = z.object({
-  id: identifierSchema,
-  name: z.string().min(1),
-  description: z.string(),
-  placeholder: z.boolean(),
-});
+export const BuildingDefinitionIdSchema = z.enum(BUILDING_DEFINITION_IDS);
 
 export const PlacedBuildingSchema = z.object({
   id: identifierSchema,
-  definitionId: identifierSchema,
+  definitionId: BuildingDefinitionIdSchema,
   coordinate: CoordinateSchema,
+});
+
+export const NaturalFeatureSchema = z.object({
+  id: identifierSchema,
+  type: z.enum(NATURAL_FEATURE_TYPES),
+  coordinate: CoordinateSchema,
+});
+
+export const CurrentTownMetadataSchema = z.object({
+  cash: z.number().finite().nonnegative(),
+  fuel: z.number().int().nonnegative().nullable(),
+  wood: z.number().int().nonnegative().nullable(),
+  wheat: z.number().int().nonnegative().nullable(),
+  otherInventoryNotes: z.string(),
+});
+
+export const CoordinateSettingsSchema = z.object({
+  origin: z.literal('top-left'),
+  xAxis: z.literal('left-to-right'),
+  yAxis: z.literal('top-to-bottom'),
+  northDirection: z.enum(NORTH_DIRECTIONS),
+});
+
+export const DisplaySettingsSchema = z.object({
+  showCoordinateOverlay: z.boolean(),
+  showBuildingLabels: z.boolean(),
+  showNaturalFeatureLabels: z.boolean(),
+});
+
+export const ExpectedBuildingInventoryItemSchema = z.object({
+  definitionId: BuildingDefinitionIdSchema,
+  expectedQuantity: z.number().int().nonnegative(),
 });
 
 const SetTerrainActionSchema = z.object({
@@ -55,7 +94,7 @@ const PlaceBuildingActionSchema = z.object({
   id: identifierSchema,
   type: z.literal('place-building'),
   buildingId: identifierSchema,
-  definitionId: identifierSchema,
+  definitionId: BuildingDefinitionIdSchema,
   coordinate: CoordinateSchema,
 });
 
@@ -72,11 +111,27 @@ const MoveBuildingActionSchema = z.object({
   to: CoordinateSchema,
 });
 
+const SetNaturalFeatureActionSchema = z.object({
+  id: identifierSchema,
+  type: z.literal('set-natural-feature'),
+  featureId: identifierSchema,
+  featureType: z.enum(NATURAL_FEATURE_TYPES),
+  coordinate: CoordinateSchema,
+});
+
+const RemoveNaturalFeatureActionSchema = z.object({
+  id: identifierSchema,
+  type: z.literal('remove-natural-feature'),
+  featureId: identifierSchema,
+});
+
 export const ScenarioActionSchema = z.discriminatedUnion('type', [
   SetTerrainActionSchema,
   PlaceBuildingActionSchema,
   RemoveBuildingActionSchema,
   MoveBuildingActionSchema,
+  SetNaturalFeatureActionSchema,
+  RemoveNaturalFeatureActionSchema,
 ]);
 
 export const ScenarioSchema = z.object({
@@ -89,20 +144,28 @@ export const ScenarioSchema = z.object({
   updatedAt: z.string().datetime({ offset: true }),
 });
 
-const baseTownStateSchema = z.object({
-  schemaVersion: z.literal(TOWN_SCHEMA_VERSION, {
-    error: 'Unsupported town schema version. Expected version 1.',
-  }),
-  id: identifierSchema,
-  name: z.string().min(1),
-  map: TownMapSchema,
-  placedBuildings: z.array(PlacedBuildingSchema),
-  currentScenarioId: identifierSchema.nullable(),
-  scenarios: z.array(ScenarioSchema),
-  revision: z.number().int().nonnegative(),
-  createdAt: z.string().datetime({ offset: true }),
-  updatedAt: z.string().datetime({ offset: true }),
-});
+const baseTownStateSchema = z
+  .object({
+    schemaVersion: z.literal(TOWN_SCHEMA_VERSION, {
+      error: 'Unsupported town schema version. Expected version 2.',
+    }),
+    id: identifierSchema,
+    name: z.string().min(1),
+    captureMode: z.literal('current-town'),
+    map: TownMapSchema,
+    placedBuildings: z.array(PlacedBuildingSchema),
+    naturalFeatures: z.array(NaturalFeatureSchema),
+    metadata: CurrentTownMetadataSchema,
+    coordinateSettings: CoordinateSettingsSchema,
+    displaySettings: DisplaySettingsSchema,
+    expectedBuildingInventory: z.array(ExpectedBuildingInventoryItemSchema),
+    currentScenarioId: identifierSchema.nullable(),
+    scenarios: z.array(ScenarioSchema),
+    revision: z.number().int().nonnegative(),
+    createdAt: z.string().datetime({ offset: true }),
+    updatedAt: z.string().datetime({ offset: true }),
+  })
+  .strict();
 
 export const TownStateSchema = baseTownStateSchema.superRefine((town, context) => {
   const tileIds = new Set<string>();
@@ -159,6 +222,7 @@ export const TownStateSchema = baseTownStateSchema.superRefine((town, context) =
   }
 
   const buildingIds = new Set<string>();
+  const buildingCoordinates = new Set<string>();
   for (const [index, building] of town.placedBuildings.entries()) {
     if (buildingIds.has(building.id)) {
       context.addIssue({
@@ -168,6 +232,7 @@ export const TownStateSchema = baseTownStateSchema.superRefine((town, context) =
       });
     }
     buildingIds.add(building.id);
+
     if (
       building.coordinate.x >= town.map.width ||
       building.coordinate.y >= town.map.height
@@ -178,6 +243,76 @@ export const TownStateSchema = baseTownStateSchema.superRefine((town, context) =
         message: 'Building coordinate is outside the declared map bounds.',
       });
     }
+
+    const key = coordinateKey(building.coordinate);
+    if (buildingCoordinates.has(key)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['placedBuildings', index, 'coordinate'],
+        message: 'Placed buildings overlap at coordinate ' + key + '.',
+      });
+    }
+    buildingCoordinates.add(key);
+  }
+
+  const featureIds = new Set<string>();
+  const featureCoordinates = new Set<string>();
+  for (const [index, feature] of town.naturalFeatures.entries()) {
+    if (feature.coordinate.x >= town.map.width || feature.coordinate.y >= town.map.height) {
+      context.addIssue({
+        code: 'custom',
+        path: ['naturalFeatures', index, 'coordinate'],
+        message: 'Natural-feature coordinate is outside the declared map bounds.',
+      });
+    }
+    const expectedId = naturalFeatureIdFor(feature.coordinate);
+    if (feature.id !== expectedId) {
+      context.addIssue({
+        code: 'custom',
+        path: ['naturalFeatures', index, 'id'],
+        message: 'Natural-feature ID must match its coordinate; expected ' + expectedId + '.',
+      });
+    }
+    if (featureIds.has(feature.id)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['naturalFeatures', index, 'id'],
+        message: 'Duplicate natural-feature ID: ' + feature.id + '.',
+      });
+    }
+    featureIds.add(feature.id);
+    const key = coordinateKey(feature.coordinate);
+    if (featureCoordinates.has(key)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['naturalFeatures', index, 'coordinate'],
+        message: 'Duplicate natural-feature coordinate: ' + key + '.',
+      });
+    }
+    featureCoordinates.add(key);
+  }
+
+  const inventoryIds = new Set<string>();
+  for (const [index, item] of town.expectedBuildingInventory.entries()) {
+    if (inventoryIds.has(item.definitionId)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['expectedBuildingInventory', index, 'definitionId'],
+        message: 'Duplicate expected-inventory definition: ' + item.definitionId + '.',
+      });
+    }
+    inventoryIds.add(item.definitionId);
+  }
+  if (
+    town.expectedBuildingInventory.length !==
+      INITIAL_EXPECTED_BUILDING_INVENTORY.length ||
+    BUILDING_DEFINITION_IDS.some((id) => !inventoryIds.has(id))
+  ) {
+    context.addIssue({
+      code: 'custom',
+      path: ['expectedBuildingInventory'],
+      message: 'Expected inventory must contain exactly one entry for every catalog definition.',
+    });
   }
 
   const scenarioIds = new Set<string>();
