@@ -216,13 +216,13 @@ npm run build
 The authoritative local project checkout is:
 
 ```text
-/run/media/deck/blAIne-476GB-SAM/blAIne_Townstar_Console/
+/run/media/deck/blAIne-476GB-SAM/blAIne/repositories/blaine-townstar-console/
 ```
 
 This checkout includes an ignored, project-local Node.js runtime in `.tooling/`. It allows the application to run on the Steam Deck without installing or modifying system packages. The launcher scripts resolve the project root from their own locations and do not require Node.js or npm to be available on the system `PATH`.
 
 ```bash
-cd /run/media/deck/blAIne-476GB-SAM/blAIne_Townstar_Console/
+cd /run/media/deck/blAIne-476GB-SAM/blAIne/repositories/blaine-townstar-console/
 ./scripts/dev-local
 ./scripts/test-local
 ./scripts/build-local
