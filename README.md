@@ -19,7 +19,7 @@ The interactive spatial foundation is implemented and tested. Verified Townstar 
 
 **Not yet complete:** Townstar mechanics engine, scenario comparison, build-order optimization, and operational advisor
 
-The current in-game town is being restarted from scratch. This allows the console to develop alongside a fresh town and makes water placement, crop hydration, and early build order the first practical planning targets.
+The initial practical development target is reconstruction and planning for a fresh town. This makes water placement, crop hydration, and early build order the first concrete mechanics and planning problems to solve while the console evolves from a verified spatial editor into a state-aware planning system.
 
 ## Core Design Principle
 
