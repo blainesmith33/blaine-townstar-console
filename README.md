@@ -1,6 +1,6 @@
 # Townstar Console
 
-Townstar Console is a private, local-only planning workspace for reconstructing, inspecting, and eventually optimizing a Townstar town.
+Townstar Console is a private, local-first planning workspace for reconstructing, inspecting, and eventually optimizing a Townstar town. It is intended to become a state-aware tactical advisor for the user's own town, not a generic Townstar guide.
 
 The project is designed to understand the exact state and geometry of a specific town—not provide generic strategy advice. Its long-term purpose is to turn a verified town state into clear, explainable, ordered guidance such as:
 
@@ -11,7 +11,7 @@ The project is designed to understand the exact state and geometry of a specific
 - Compare alternative layouts or build sequences before changing the real town.
 - Recalculate the plan when the town state changes.
 
-The interactive spatial foundation is implemented and tested. Verified Townstar mechanics, scenario simulation, optimization, and exact operational recommendations remain future work.
+The interactive spatial foundation is implemented and tested. The longer-term objective is to analyze the actual town state and produce explainable, ordered instructions—for example, what to sell immediately, where to place a building, what to build after a condition is met, and when not to act. Verified Townstar mechanics, scenario simulation, optimization, and exact operational recommendations remain future work.
 
 ## Project Status
 
@@ -19,7 +19,7 @@ The interactive spatial foundation is implemented and tested. Verified Townstar 
 
 **Not yet complete:** Townstar mechanics engine, scenario comparison, build-order optimization, and operational advisor
 
-The initial practical development target is reconstruction and planning for a fresh town. This makes water placement, crop hydration, and early build order the first concrete mechanics and planning problems to solve while the console evolves from a verified spatial editor into a state-aware planning system.
+The initial practical development target is reconstruction and planning for a fresh Casual-mode town. The first concrete planning problem is to identify the best available freshwater influence area and reserve a contiguous 2×3 crop block if the current map's verified rules and geometry support it. Water placement, crop hydration, and early build order are the first mechanics to investigate while the console evolves from a verified spatial editor into a state-aware planning system. The remembered 2×3 arrangement is a hypothesis to test, not an encoded game rule.
 
 ## Core Design Principle
 
@@ -68,7 +68,7 @@ Dimension-handling code exists to support safe state transitions and validation,
 - Local reference-image loading
 - Reference-panel integration alongside the board
 
-Reference images are loaded through browser-local object URLs. They are not uploaded or transmitted, and they are intentionally discarded when the page is reloaded.
+Reference images are loaded through browser-local object URLs. They are not uploaded or transmitted, and they are intentionally discarded when the page is reloaded. The intended workflow is manual reconstruction from user-provided screenshots, with the user retaining control over all changes to the live game.
 
 ### Local state handling
 
@@ -91,6 +91,19 @@ The latest recorded baseline includes:
 
 The primary interface target is a **1920×1080 external monitor**. The **1280×800 Steam Deck display** is a secondary compatibility target.
 
+## Intended Tactical-Advisor Capability
+
+The target experience is a private, state-aware advisor grounded in the current town—not a generic strategy chatbot. Once the required state capture, verified rules, and deterministic calculations exist, it should be able to produce instructions such as:
+
+- Sell a specified quantity of a resource now to protect cash flow.
+- Place a named building at an exact coordinate.
+- Move or avoid a structure because of a verified environmental effect.
+- Build the next structure only after a stated cash, inventory, or production condition is met.
+- Identify the current bottleneck and explain why it constrains the plan.
+- Compare alternative layouts and provide a safe, ordered transition plan.
+
+Recommendations must be tied to the captured town state, explicit rule data, and explainable calculations. They must distinguish urgent actions, conditional actions, and actions that should be deferred. The user performs all in-game actions manually; automated game control is outside the current scope.
+
 ## Privacy and Local-Only Operation
 
 Privacy is a foundational requirement, not an optional deployment preference.
@@ -105,9 +118,9 @@ Town data, saves, screenshots, rule definitions, calculations, scenarios, histor
 - Automatic synchronization
 - External storage of town state
 
-Data leaves the machine only when the user explicitly exports a file and decides what to do with it.
+During application use, town data remains on the local machine. Data leaves the machine only when the user explicitly exports a file and decides what to do with it. The private Git repository is a code/version-control location; it is not an application backend or a destination for live town state.
 
-After dependencies have been installed, the application does not require a network connection to operate.
+After dependencies have been installed, the application does not require a network connection to operate. The intended advisor must not depend on cloud model APIs, remote screenshot processing, telemetry, account linking, or external storage of town state.
 
 ## What the Console Does Not Yet Do
 
@@ -133,7 +146,7 @@ Building, action, scenario, and effect interfaces exist at the domain-contract l
 
 ## First Mechanics Milestone: Water and Hydration
 
-The first planned analytical milestone is farm hydration for the fresh town.
+The first planned analytical milestone is farm hydration for the fresh Casual-mode town. The earlier gameplay discussion identified a possible 2×3 crop arrangement supplied by overlapping freshwater influence as a candidate to investigate; that recollection must be checked against the current map and verified rules before implementation.
 
 The console should determine where an available large water source can be placed to hydrate multiple crops efficiently, with a possible 2×3 crop arrangement treated as a hypothesis to test—not an assumed rule.
 
@@ -195,7 +208,7 @@ Node.js 24 LTS or newer is required for the standard development setup.
 ## Standard Development Setup
 
 ```bash
-git clone https://github.com/blainesmith33/blaine-townstar-console.git
+git clone ssh://git@ssh.github.com:443/blainesmith33/blaine-townstar-console.git
 cd blaine-townstar-console
 npm install
 npm run dev
